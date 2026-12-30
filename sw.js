@@ -1,6 +1,6 @@
 // Keeps the whole game on the phone, so it starts without the network. Browsers only run this on
 // secure (https) addresses and on localhost. VERSION and FILES are filled in by build_web.py.
-const VERSION = 'nullbreach-89f1ef00228d';
+const VERSION = 'nullbreach-7f55d769a851';
 const FILES = ["./", "index.apple-touch-icon.png", "index.audio.position.worklet.js", "index.audio.worklet.js", "index.icon.png", "index.js", "index.pck", "index.png", "index.wasm", "manifest.json", "shaders.json", "warm.js"];
 
 self.addEventListener('install', (ev) => {
