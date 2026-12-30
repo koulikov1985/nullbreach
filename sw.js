@@ -1,12 +1,18 @@
 // Keeps the whole game on the phone, so it starts without the network. Browsers only run this on
 // secure (https) addresses and on localhost. VERSION and FILES are filled in by build_web.py.
-const VERSION = 'nullbreach-bd9d1ec67e20';
-const FILES = ["./", "index.apple-touch-icon.png", "index.audio.position.worklet.js", "index.audio.worklet.js", "index.icon.png", "index.js", "index.pck", "index.png", "index.wasm", "manifest.json"];
+const VERSION = 'nullbreach-89f1ef00228d';
+const FILES = ["./", "index.apple-touch-icon.png", "index.audio.position.worklet.js", "index.audio.worklet.js", "index.icon.png", "index.js", "index.pck", "index.png", "index.wasm", "manifest.json", "shaders.json", "warm.js"];
 
 self.addEventListener('install', (ev) => {
 	ev.waitUntil((async () => {
 		const cache = await caches.open(VERSION);
-		await cache.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })));   // all or nothing
+		const missing = [];
+		for (const f of FILES) {                       // the page has already put the big files here on a first visit
+			if (!(await cache.match(f))) {
+				missing.push(new Request(f, { cache: 'no-cache' }));
+			}
+		}
+		await cache.addAll(missing);                   // all or nothing
 		await self.skipWaiting();
 	})());
 });

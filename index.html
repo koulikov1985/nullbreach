@@ -67,14 +67,8 @@ body {
 	image-rendering: pixelated;
 }
 
-#status-progress, #status-notice {
+#status-notice {
 	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
 }
 
 #status-notice {
@@ -93,13 +87,34 @@ body {
 		</style>
 		<meta name="apple-mobile-web-app-capable" content="yes">
 		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-title" content="NULLBREACH">
 		<meta name="apple-mobile-web-app-status-bar-style" content="black">
 		<style>
 html, body { height: 100%; position: fixed; inset: 0; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #loading, #turn { font: 600 16px/1.4 system-ui, sans-serif; color: #9fd8e8; text-align: center; }
-#loading { position: absolute; bottom: 15%; left: 0; right: 0; }
+#loading { position: absolute; bottom: 9%; left: 0; right: 0; }
+#loading-text, #busy-text { margin: 0 0 8px; }
+#loading-last { margin: 8px 0 0; font-size: 12px; font-weight: 500; color: #6f93a3; min-height: 17px; }
+.bar { position: relative; width: min(420px, 70vw); height: 10px; margin: 0 auto; border-radius: 5px; background: #1c3446; overflow: hidden; }
+#install .bar { width: 100%; margin: 8px 0 2px; }
+.bar i { position: absolute; inset: 0; border-radius: 5px; background: #4de3ff; transform: translateX(-100%); transition: transform .25s linear; }
+/* moves on its own even while the phone is busy */
+.bar b { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, #fff0, #ffffff66, #fff0); animation: sweep 1.3s linear infinite; will-change: transform; }
+@keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+#busy { display: none; position: fixed; inset: 0; z-index: 7; background: #0a1018e6; align-items: center; justify-content: center; font: 600 20px/1.4 system-ui, sans-serif; color: #4de3ff; text-align: center; }
+#busy.on { display: flex; }
 #saved { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 8; padding: 8px 16px; border-radius: 12px; background: #0a1018e6; border: 1px solid #4de3ff66; font: 600 14px/1.3 system-ui, sans-serif; color: #7dffa8; pointer-events: none; }
 #turn { display: none; position: fixed; inset: 0; z-index: 9; background: #0a1018; align-items: center; justify-content: center; font-size: 22px; }
+#install { display: none; position: fixed; inset: 0; z-index: 10; background: #0a1018e6; align-items: center; justify-content: center; font: 500 16px/1.4 system-ui, sans-serif; color: #dff3fa; }
+#install.on { display: flex; }
+#install > div { box-sizing: border-box; width: min(430px, 92vw); max-height: 94vh; overflow: auto; padding: 16px 20px; border-radius: 18px; background: #132231; border: 1px solid #4de3ff66; }
+#install h1 { margin: 0 0 2px; font-size: 20px; color: #4de3ff; }
+#install p { margin: 0; color: #ffc46b; font-weight: 600; }
+#install p.done { color: #7dffa8; }
+#install ol { margin: 10px 0 14px; padding-left: 24px; }
+#install li { margin: 6px 0; }
+#install svg { width: 17px; height: 20px; vertical-align: -4px; }
+#install button { width: 100%; padding: 11px; border-radius: 12px; border: 1px solid #4de3ff66; background: #1c3446; color: #dff3fa; font: 600 16px system-ui, sans-serif; }
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: flex; } }
 		</style>
 		<link rel="manifest" href="manifest.json">
@@ -117,41 +132,112 @@ html, body { height: 100%; position: fixed; inset: 0; overscroll-behavior: none;
 		</noscript>
 
 		<div id="turn">Turn your phone sideways to play</div>
+		<div id="install"><div>
+			<h1>Put NULLBREACH on your phone</h1>
+			<p id="install-state">Starting...</p>
+			<div class="bar" id="install-bar"><i id="install-fill"></i><b></b></div>
+			<ol>
+				<li>Tap <b>Share</b> <svg viewBox="0 0 17 20" fill="none" stroke="#4de3ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7H2v11.5h13V7h-3M8.5 12.5V1.5M5 5l3.5-3.5L12 5"/></svg> in Safari. If you don't see it, tap <b>...</b> first.</li>
+				<li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+				<li>Open the game from its new icon.</li>
+			</ol>
+			<button id="install-skip">Play here for now</button>
+		</div></div>
+		<div id="busy"><div><p id="busy-text"></p><div class="bar"><b></b></div></div></div>
 		<div id="status">
 			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="loading">Loading. The first time takes the longest.</div>
+			<div id="loading">
+				<p id="loading-text">Starting...</p>
+				<div class="bar"><i id="loading-fill"></i><b></b></div>
+				<p id="loading-last"></p>
+			</div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script>
+		<script src="warm.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36189348,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
-if (location.search.startsWith('?--')) {   // developer flags, for example ?--smoke&--speed
+const NB_VERSION = 'nullbreach-89f1ef00228d';
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":36195328,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+if (location.search === '?test') {            // speed test for phones
+	GODOT_CONFIG.args = ['--', '--phonetest'];
+} else if (location.search.startsWith('?--')) {   // developer flags, for example ?--smoke&--speed
 	GODOT_CONFIG.args = ['--', ...location.search.slice(1).split('&')];
 }
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
-if (window.isSecureContext && 'serviceWorker' in navigator) {
-	const first = !navigator.serviceWorker.controller;
-	navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+// iPhones have no install button for web games, so Safari visitors get the steps. Not shown when opened from the icon.
+const install = document.getElementById('install');
+const installState = document.getElementById('install-state');
+const fromIcon = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+if (window.isSecureContext && !fromIcon && /iPhone|iPod|iPad/.test(navigator.userAgent) && !location.search) {
+	install.classList.add('on');
+	document.getElementById('install-skip').addEventListener('click', () => install.classList.remove('on'));
+}
+
+// The first download goes straight into the phone's storage, so the storing script need not fetch it again.
+const canStore = window.isSecureContext && 'serviceWorker' in navigator && !!window.caches;
+const firstVisit = canStore && !navigator.serviceWorker.controller;
+const puts = [];
+if (firstVisit) {
+	const plain = window.fetch.bind(window);
+	window.fetch = async (what, how) => {
+		const res = await plain(what, how);
+		const url = new URL(typeof what === 'string' ? what : what.url, location.href);
+		if (res.ok && url.origin === location.origin && /\/index\.(pck|wasm)$/.test(url.pathname)) {
+			const copy = res.clone();
+			puts.push(caches.open(NB_VERSION).then((c) => c.put(url.href, copy)).catch(() => {}));
+		}
+		return res;
+	};
+}
+
+let gameSaved = false, gameUp = false;
+function sayGameSaved() {
+	installState.textContent = 'The game is saved. One step left:';
+	installState.className = 'done';
+}
+
+function store() {
+	if (!canStore) {
+		return;
+	}
+	Promise.all(puts).then(() => navigator.serviceWorker.register('sw.js')).then(() => navigator.serviceWorker.ready).then(() => {
 		if (navigator.storage && navigator.storage.persist) {
 			navigator.storage.persist();   // ask the phone not to clear it when space runs low
 		}
-		if (first) {
+		gameSaved = true;
+		if (gameUp) {
+			sayGameSaved();
+		}
+		if (firstVisit && !install.classList.contains('on')) {
 			const note = document.createElement('div');
 			note.id = 'saved';
 			note.textContent = 'Saved on this phone. It now starts without Wi-Fi.';
 			document.body.appendChild(note);
 			setTimeout(() => note.remove(), 6000);
 		}
-	}).catch((err) => console.warn('Not stored for offline play:', err));
+	}).catch((err) => {
+		console.warn('Not stored for offline play:', err);
+		installState.textContent = 'This phone did not save the game, so it needs the internet to start.';
+	});
+}
+
+// Called by the game around work that holds the screen still, such as opening a level.
+function nbBusy(text) {
+	document.getElementById('busy-text').textContent = text;
+	document.getElementById('busy').classList.toggle('on', text !== '');
+	if (text === '' && NBWarm.news()) {
+		setTimeout(NBWarm.save, 3000);
+	}
 }
 
 (function () {
 	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
+	const loadText = document.getElementById('loading-text');
+	const loadFill = document.getElementById('loading-fill');
+	const installFill = document.getElementById('install-fill');
 	const statusNotice = document.getElementById('status-notice');
 
 	let initializing = true;
@@ -167,7 +253,6 @@ if (window.isSecureContext && 'serviceWorker' in navigator) {
 			return;
 		}
 		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
 		statusMode = mode;
 	}
@@ -233,19 +318,49 @@ if (window.isSecureContext && 'serviceWorker' in navigator) {
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+		// Real progress: 60% download, 30% graphics (both run at once), 10% opening the menu.
+		const part = { got: 0, all: 0, made: 0, of: 0 }, spent = {}, t0 = performance.now();
+		const since = () => Math.round((performance.now() - t0) / 100) / 10;
+		let shown = 0;
+		const show = () => {
+			const down = part.all ? Math.min(part.got / part.all, 1) : 0;
+			const gfx = part.of ? part.made / part.of : 0;
+			shown = Math.max(shown, spent.graphics !== undefined && spent.download !== undefined ? 0.9 : down * 0.6 + gfx * 0.3);
+			loadFill.style.transform = installFill.style.transform = `translateX(${(shown - 1) * 100}%)`;
+			const mb = (n) => Math.round(n / 1e6);
+			loadText.textContent = shown >= 0.9 ? 'Opening the game' : spent.download === undefined
+				? (part.got ? `Loading the game  ${mb(part.got)} of ${mb(part.all)} MB` : 'Starting...') : `Preparing graphics  ${part.made} of ${part.of || '...'}`;
+			if (installState.className !== 'done') {
+				installState.textContent = loadText.textContent;
+			}
+		};
+		try {
+			const last = JSON.parse(localStorage.getItem('nb_start') || 'null');
+			if (last) {
+				document.getElementById('loading-last').textContent = `Last start: ${last.all} s (game ${last.download}, graphics ${last.graphics}, opening ${last.opening})`;
+			}
+		} catch (err) { /* only a note */ }
+		const pack = GODOT_CONFIG.mainPack || 'index.pck';
+		engine.config.update({ onProgress: (got, all) => { part.got = got; part.all = all || part.all; show(); } });
+		const game = Promise.all([engine.init(GODOT_CONFIG.executable), engine.preloadFile(pack, pack)]).then(() => { spent.download = since(); show(); store(); });
+		const look = NBWarm.begin(document.getElementById('canvas'), (n, all) => { part.made = n; part.of = all; show(); })
+			.catch((err) => console.warn('Graphics not prepared:', err)).then(() => { spent.graphics = since(); show(); });
+		Promise.all([game, look]).then(() => new Promise((ok) => setTimeout(ok, 350))).then(() => {
+			const t = since();
+			return engine.start({ args: ['--main-pack', pack].concat(GODOT_CONFIG.args || []) }).then(() => {
+				spent.opening = Math.round((since() - t) * 10) / 10;
+				spent.all = since();
+				setStatusMode('hidden');
+				document.getElementById('install-bar').remove();
+				if (gameSaved) {
+					sayGameSaved();
 				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
+				gameUp = true;
+				NBWarm.later();
+				window.nbStart = spent;
+				try { localStorage.setItem('nb_start', JSON.stringify(spent)); } catch (err) { /* only a note */ }
+			});
+		}).catch(displayFailureNotice);
 	}
 }());
 		</script>
